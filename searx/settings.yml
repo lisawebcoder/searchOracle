@@ -2,7 +2,9 @@ general:
   # Debug mode, only for development. Is overwritten by ${SEARXNG_DEBUG}
   debug: false
   # displayed name
-  instance_name: "SearXNG"
+  #instance_name: "SearXNG"
+  #nov24th2025--change to this
+  instance_name: "Search"
   # For example: https://example.com/privacy
   privacypolicy_url: false
   # use true to use your own donation page written in searx/info/en/donate.md
@@ -81,6 +83,8 @@ server:
   # Is overwritten by ${SEARXNG_PORT} and ${SEARXNG_BIND_ADDRESS}
   port: 8888
   bind_address: "127.0.0.1"
+  #nov25th2025 --for live server put this--
+  #bind_address: "0.0.0.0"
   # public URL of the instance, to ensure correct inbound links. Is overwritten
   # by ${SEARXNG_BASE_URL}.
   base_url: false  # "http://example.com/location"
@@ -149,12 +153,12 @@ ui:
   url_formatting: pretty
 
 # Lock arbitrary settings on the preferences page.
-#
-# preferences:
-#   lock:
-#     - categories
+# nov25th2025  i uncomment line 155, 156, 157, 159
+  preferences:
+    lock:
+      - categories
 #     - language
-#     - autocomplete
+      - autocomplete
 #     - favicon
 #     - safesearch
 #     - method
@@ -323,7 +327,7 @@ checker:
           query: ["linux", "new york", "bbc"]
         result_container:
           - has_infobox
-
+#nov24th2025  i comment lines 336/7/8
 categories_as_tabs:
   general:
   images:
@@ -331,9 +335,9 @@ categories_as_tabs:
   news:
   map:
   music:
-  it:
-  science:
-  files:
+  #it:
+  #science:
+  #files:
   social media:
 
 engines:
@@ -531,7 +535,7 @@ engines:
   - name: bing
     engine: bing
     shortcut: bi
-    disabled: true
+    disabled: false
 
   - name: bing images
     engine: bing_images
@@ -645,7 +649,7 @@ engines:
     # cf_ai_model_assistant: 'prompts_for_assistant_role'
     # cf_ai_model_system: 'prompts_for_system_role'
     timeout: 30
-    disabled: true
+    disabled: false
 
   - name: core.ac.uk
     engine: core
@@ -1056,7 +1060,7 @@ engines:
     categories: videos
     shortcut: gpm
     play_categ: movies
-    disabled: true
+    disabled: false
 
   - name: grokipedia
     engine: grokipedia
@@ -2110,7 +2114,7 @@ engines:
     search_type: web
     shortcut: yd
     disabled: true
-    inactive: true
+    inactive: false
 
   - name: yandex images
     engine: yandex

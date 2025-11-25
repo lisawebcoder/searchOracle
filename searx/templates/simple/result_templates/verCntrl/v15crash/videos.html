@@ -1,0 +1,157 @@
+{% from 'simple/macros.html' import result_header, result_sub_header, result_sub_footer, result_footer with context %}
+
+{{ result_header(result, favicons, image_proxify) }}
+{{ result_sub_header(result) }}
+
+{%- if result.iframe_src %}
+    <p class="altlink">
+        <a class="btn-collapse collapsed media-loader disabled_if_nojs"
+           data-target="#result-video-{{ index }}"
+           data-btn-text-collapsed="{{ _('show video') }}"
+           data-btn-text-not-collapsed="{{ _('hide video') }}">
+            {{ icon('film-outline') }} {{ _('show video') }}
+        </a>
+    </p>
+{%- endif %}
+
+{%- if result.content %}
+    <p class="content">
+        {{ result.content|safe }}
+    </p>
+{%- else %}
+    <p class="content empty_element">
+        {{ _('This site did not provide any description.')|safe }}
+    </p>
+{%- endif %}
+
+{{ result_sub_footer(result) }}
+
+{%- if result.iframe_src %}
+<p>DEBUG: {{ result.iframe_src }}</p>
+
+<div id="result-video-{{ index }}" class="embedded-video invisible">
+
+    {# -- build final YT src with required parameters -- #}
+    {% set yt_src = result.iframe_src ~
+        ('&' if '?' in result.iframe_src else '?') ~
+        'enablejsapi=1&origin=' ~ request.url_root|urlencode
+    %}
+
+    <iframe
+        loading="lazy"
+        data-src="{{ yt_src }}"
+        frameborder="0"
+        allowfullscreen
+        title="Video player"
+
+        sandbox="
+            allow-same-origin 
+            allow-scripts 
+            allow-popups 
+            allow-forms 
+            allow-presentation
+        "
+
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+
+        referrerpolicy="strict-origin-when-cross-origin"
+
+        onerror="
+            this.outerHTML =
+                '<p>Video unavailable — <a href={{ result.iframe_src|tojson }} target=_blank>Watch on YouTube</a></p>';
+        "
+    ></iframe>
+
+    <noscript>
+        <p>Video unavailable — <a href="{{ result.iframe_src }}" target="_blank">Watch on YouTube</a></p>
+    </noscript>
+
+</div>
+{%- endif %}
+
+{{ result_footer(result) }}
+
+
+<!-- ===================================================== -->
+<!-- ===============   v15 — RETRY SYSTEM   =============== -->
+<!-- ===================================================== -->
+
+<script>
+/* v15: lazy-load fix already present */
+document.addEventListener("DOMContentLoaded", function(){
+    document.querySelectorAll("iframe[data-src]").forEach(function(frame){
+        frame.addEventListener("load", function(){
+            if (frame.contentWindow === null) {
+                frame.src = frame.dataset.src; // retry once
+            }
+        });
+    });
+});
+
+/* -------------------------------------------------------
+   v15: RETRY WHEN YOUTUBE SHOWS "VIDEO UNAVAILABLE"
+   -------------------------------------------------------
+   Logic:
+   1. Only runs after user clicks "show video"
+   2. Loads iframe normally
+   3. If YouTube error screen appears:
+      - Extracts "Watch on YouTube" link
+      - Extracts video ID
+      - Rebuilds a clean working embed URL
+      - Reloads iframe AUTOMATICALLY
+   4. NO autoplay of all videos
+   5. NO breaking Error 153 fix
+------------------------------------------------------- */
+
+document.addEventListener('click', function(e){
+    const btn = e.target.closest('.media-loader');
+    if (!btn) return;
+
+    const targetSelector = btn.getAttribute('data-target');
+    const box = document.querySelector(targetSelector);
+    if (!box) return;
+
+    const iframe = box.querySelector("iframe");
+    if (!iframe) return;
+
+    // lazy-load the iframe
+    if (!iframe.src) {
+        iframe.src = iframe.dataset.src;
+    }
+
+    iframe.onload = function(){
+        try {
+            const doc = iframe.contentDocument || iframe.contentWindow.document;
+            const text = (doc.body.innerText || "").toLowerCase();
+
+            if (text.includes("video unavailable")) {
+
+                const link = doc.querySelector("a[href*='youtube.com/watch']");
+                if (link) {
+                    const url = new URL(link.href);
+                    const vid = url.searchParams.get("v");
+
+                    if (vid) {
+                        const retry = "https://www.youtube.com/embed/" + vid + "?autoplay=1";
+                        console.log("v15 retrying with:", retry);
+                        iframe.src = retry;
+                    }
+                }
+            }
+
+        } catch (err) {
+            // CORS block → fallback retry using original video ID
+            const orig = iframe.dataset.src;
+            const match = orig.match(/embed\/([^?&]+)/);
+            if (match) {
+                const vid = match[1];
+                iframe.src = "https://www.youtube.com/embed/" + vid + "?autoplay=1";
+            }
+        }
+    };
+});
+</script>
+
+<!-- ======================= -->
+<!-- === END OF v15 CODE === -->
+<!-- ======================= -->
